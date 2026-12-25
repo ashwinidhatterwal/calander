@@ -56,7 +56,7 @@ check('documentLaunchMode="never"' in scaffold and 'singleTask' in scaffold,
       'one Android task with document tasks disabled')
 check('finishAndRemoveTask' in activity, 'legacy duplicate tasks cleaned up')
 for widget in ['TodayPanchangWidgetProvider', 'UpcomingWidgetProvider']:
-    check('CalendarAlerts.launchIntent(context)' in source(f'flutter_app/android_widget/kotlin/{widget}.kt'),
+    check('CalendarAlerts.launchIntent(context)' in source('flutter_app/android_widget/kotlin/WidgetSupport.kt'),
           f'{widget} uses shared single-task launch intent')
 check('CalendarSummaryWorker' in native and 'notificationBackground' in main,
       'closed-app offline summary refresh retained')

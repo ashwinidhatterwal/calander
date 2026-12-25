@@ -15,6 +15,7 @@ class WidgetSyncService {
   static int _generation = 0;
   static const String todayProvider = 'TodayPanchangWidgetProvider';
   static const String upcomingProvider = 'UpcomingWidgetProvider';
+  static const String smallProvider = 'SmallTithiWidgetProvider';
 
   static Future<void> sync({
     required PanchangEngine panchang,
@@ -40,6 +41,7 @@ class WidgetSyncService {
       await Future.wait([
         HomeWidget.updateWidget(androidName: todayProvider),
         HomeWidget.updateWidget(androidName: upcomingProvider),
+        HomeWidget.updateWidget(androidName: smallProvider),
       ]);
     } catch (_) {
       // Widgets are optional. They must never block or crash the calendar app.
@@ -123,6 +125,7 @@ Map<String, String> _widgetPayload(
     data['day_${i}_weekday'] = weekday;
     data['day_${i}_date'] = '${date.day} $monthName';
     data['day_${i}_tithi'] = '$paksha $tithi';
+    data['day_${i}_lunar'] = '$adhik$lunarMonth';
     data['day_${i}_month'] = '$adhik$lunarMonth $monthSuffix';
     final samvat = panchang.vikramSamvatYear(date, location);
     data['day_${i}_samvat'] = hi ? 'संवत् $samvat' : 'VS $samvat';
@@ -177,6 +180,36 @@ Map<String, String> _widgetPayload(
     data['event_${i}_date'] =
         item == null ? '' : WidgetSyncService._dateLabel(item.date, language);
   }
+
+  for (var i = 0; i < 14; i++) {
+    final iso = WidgetSyncService._iso(start.add(Duration(days: i)));
+    data['day_${i}_festival'] = unique
+        .where((e) => WidgetSyncService._iso(e.date) == iso)
+        .map((e) => e.title)
+        .take(1)
+        .join();
+  }
+
+  // Exact tithi boundaries, so widgets can change the moon during the day.
+  final timeline = <String>[];
+  var cursor = start.subtract(const Duration(days: 1));
+  final limit = start.add(const Duration(days: 15));
+  while (cursor.isBefore(limit)) {
+    final sample = cursor.add(const Duration(seconds: 2));
+    final state = panchang.tithiAt(sample);
+    final end = panchang.nextTithiTransition(sample);
+    if (!end.isAfter(cursor)) break;
+    timeline.add([
+      end.millisecondsSinceEpoch,
+      state.rawIndex,
+      hi ? state.value.hi : state.value.en,
+      hi ? state.pakshaHi : state.pakshaEn,
+    ].join('|'));
+    cursor = end;
+  }
+  data['tithi_timeline'] = timeline.join('\n');
+  data['widget_days_left'] = hi ? 'दिन बाकी' : 'days left';
+  data['widget_today'] = hi ? 'आज' : 'Today';
 
   data['widget_empty_upcoming'] = language == AppLanguage.hi
       ? 'कोई आगामी कार्यक्रम नहीं'

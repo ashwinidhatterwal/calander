@@ -162,6 +162,16 @@ receivers = '''
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_upcoming_info" />
         </receiver>
+        <receiver
+            android:name=".SmallTithiWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_small_info" />
+        </receiver>
 '''
 if 'TodayPanchangWidgetProvider' not in text:
     text = text.replace('    </application>', receivers + '    </application>')
